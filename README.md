@@ -13,10 +13,6 @@ pnpm dev
 
 Run `pnpm test` for the image-processing tests, `pnpm check` for formatting and lint checks, and `pnpm build` to check types and build the static site in `dist/`. Use `pnpm preview` to preview the build.
 
-## Publish
-
-The [live app](https://madsolame.com/paintbyn/) is served by the existing GitHub Pages site. The source repository is private. To update the public site, run `pnpm build` and publish only the contents of `dist/` in the `paintbyn/` folder on the `master` branch of `zahmadsaleem/zahmadsaleem.github.io`. Its Pages workflow deploys that branch. Pushing here alone does not update the site.
-
 ## Make a sheet
 
 1. Upload or drop an image. The [alpine lake illustration](docs/sample-art.md) is a working example.
