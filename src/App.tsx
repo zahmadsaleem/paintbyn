@@ -13,7 +13,6 @@ import {
 import { PrintPages, Studio, type Mode } from './Art'
 import { Settings } from './Settings'
 import {
-  imageBlob,
   neutralTones,
   readImage,
   type Options,
@@ -64,9 +63,8 @@ export default function App() {
     const current = ++upload.current
     setLoading(true)
     setError('')
-    const url = file ? URL.createObjectURL(imageBlob(file)) : './alpine-lake.png'
     try {
-      const image = await readImage(url, file?.name ?? 'Alpine lake')
+      const image = await readImage(file)
       if (current !== upload.current) return
       setSource(image)
       setOptions((options) => ({ ...options, adjustments: neutralTones }))
@@ -78,11 +76,10 @@ export default function App() {
         setError(
           err instanceof Error && err.name === 'Error'
             ? err.message
-            : 'Could not open this image. Try a PNG, JPEG, or WebP file.',
+            : 'Could not open this image. Try another file or export it as a JPEG or PNG.',
         )
       }
     } finally {
-      if (file) URL.revokeObjectURL(url)
       if (current === upload.current) setLoading(false)
     }
   }
@@ -163,7 +160,7 @@ export default function App() {
             hidden
             ref={fileInput}
             type="file"
-            accept="image/*,image/webp,.webp"
+            accept="image/*,.heic,.heif,image/heic,image/heif"
             aria-label="Choose image"
             onChange={(event) => {
               const file = event.target.files?.[0]

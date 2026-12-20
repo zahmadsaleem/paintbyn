@@ -17,7 +17,7 @@ Run `pnpm test` for the image-processing tests, `pnpm check` for formatting and 
 
 ## Make a sheet
 
-1. Upload or drop a PNG, JPEG, or WebP image. The [alpine lake illustration](docs/sample-art.md) is a working example.
+1. Upload or drop a PNG, JPEG, WebP, HEIC, or HEIF image. Paintbyn loads a local HEIC decoder only if your browser needs it. The [alpine lake illustration](docs/sample-art.md) is a working example.
 2. Open **Adjust image** to see brightness, contrast and levels update live in **Original**. Switch to **Color**, **Split** or **Outline** to check the pattern while adjusting. Closing the controls from **Original** returns to your previous view. **Reset image** or a new upload restores neutral settings.
 3. Choose a palette. **From image** samples up to the selected number of colors. Under **Edit**, adjust individual paints or choose **Paste colors** and enter 2–32 six-digit hex values, such as `#1B3563, #E96533, #FCF5DC`. Custom colors keep their order across image uploads in the current session.
 4. Choose paper and a brush diameter. Larger brushes merge more details. Drag the divider to compare the two views. Zoom in and drag to pan.

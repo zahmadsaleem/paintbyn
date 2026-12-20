@@ -45,19 +45,38 @@ export function pageSize(paper: Paper, landscape: boolean) {
   return landscape ? { width: long, height: short } : { width: short, height: long }
 }
 
-export function imageBlob(file: File): Blob {
-  // Some file pickers and drag sources don't identify WebP by MIME type.
-  if ((!file.type || file.type === 'application/octet-stream') && /\.webp$/i.test(file.name)) {
-    return file.slice(0, file.size, 'image/webp')
-  }
-  return file
+function isHeic(file: File) {
+  return /\.(heic|heif)$/i.test(file.name) || /^image\/(heic|heif)(-sequence)?$/i.test(file.type)
 }
 
-export async function readImage(url: string, name: string): Promise<Source> {
+async function decodeImage(file?: File) {
   const image = new Image()
-  image.src = url
-  await image.decode()
-  const ratio = image.naturalWidth / image.naturalHeight
+  const url = file ? URL.createObjectURL(file) : './alpine-lake.png'
+  try {
+    image.src = url
+    await image.decode()
+    return image
+  } catch (error) {
+    if (!file || !isHeic(file)) throw error
+    // Only load the decoder when the browser can't open the HEIC itself.
+    const { heicTo } = await import('heic-to/csp')
+    return heicTo({ blob: file, type: 'bitmap' })
+  } finally {
+    if (file) URL.revokeObjectURL(url)
+  }
+}
+
+export async function readImage(file?: File): Promise<Source> {
+  const image = await decodeImage(file)
+  try {
+    return sampleImage(image, file?.name ?? 'Alpine lake')
+  } finally {
+    if ('close' in image) image.close()
+  }
+}
+
+function sampleImage(image: HTMLImageElement | ImageBitmap, name: string): Source {
+  const ratio = image.width / image.height
   if (!Number.isFinite(ratio) || ratio > 20 || ratio < 0.05) {
     throw new Error('Choose an image with an aspect ratio of 20:1 or less.')
   }
