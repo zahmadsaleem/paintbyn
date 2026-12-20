@@ -2,13 +2,32 @@ import { describe, expect, it } from 'vite-plus/test'
 import { analyze } from '../src/engine/palette.ts'
 import { makeRegions } from '../src/engine/regions.ts'
 import { trace } from '../src/engine/trace.ts'
-import { neutralTones, pageSize } from '../src/pattern.ts'
+import { imageBlob, neutralTones, pageSize } from '../src/pattern.ts'
 
 const paints = ['#FDFDFD', '#111111', '#FF0000']
 
 function raster(width: number, height: number, pixel: (x: number, y: number) => number) {
   return Uint8Array.from({ length: width * height }, (_, p) => pixel(p % width, Math.floor(p / width)))
 }
+
+describe('image uploads', () => {
+  it.each(['', 'application/octet-stream'])(
+    'identifies WebP with MIME type "%s" without changing the bytes',
+    async (type) => {
+      const file = new File([Uint8Array.of(0, 127, 255)], 'photo.WEBP', { type })
+      const blob = imageBlob(file)
+      expect(blob.type).toBe('image/webp')
+      expect(await blob.arrayBuffer()).toEqual(await file.arrayBuffer())
+    },
+  )
+
+  it('keeps recognized images and other untyped files intact', () => {
+    const webp = new File([], 'photo.webp', { type: 'image/webp' })
+    const png = new File([], 'photo.png')
+    expect(imageBlob(webp)).toBe(webp)
+    expect(imageBlob(png)).toBe(png)
+  })
+})
 
 describe('paint selection', () => {
   const image = analyze(new Uint8ClampedArray([254, 10, 0, 255, 12, 13, 11, 255, 255, 255, 255, 255]))

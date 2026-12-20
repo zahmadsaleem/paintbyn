@@ -45,6 +45,14 @@ export function pageSize(paper: Paper, landscape: boolean) {
   return landscape ? { width: long, height: short } : { width: short, height: long }
 }
 
+export function imageBlob(file: File): Blob {
+  // Some file pickers and drag sources don't identify WebP by MIME type.
+  if ((!file.type || file.type === 'application/octet-stream') && /\.webp$/i.test(file.name)) {
+    return file.slice(0, file.size, 'image/webp')
+  }
+  return file
+}
+
 export async function readImage(url: string, name: string): Promise<Source> {
   const image = new Image()
   image.src = url
