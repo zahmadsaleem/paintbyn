@@ -1,3 +1,5 @@
+import { neutralTones, type Adjustments } from '../pattern.ts'
+
 // Squared Euclidean distance in OKLab gives the same metric for choosing
 // paints and matching pixels, including in dark or desaturated images.
 type Lab = [number, number, number]
@@ -66,14 +68,25 @@ function hex(rgb: number[]) {
   )
 }
 
-export function analyze(data: Uint8ClampedArray) {
+// The original preview and the worker use the same lookup before sampling.
+export function toneCurve({ black, white, midtones, brightness, contrast }: Adjustments) {
+  const gamma = 2 ** (-midtones / 100)
+  const slope = (100 + contrast) / (100 - Math.max(0, contrast) * 0.9)
+  return Uint8ClampedArray.from({ length: 256 }, (_, i) => {
+    const level = Math.max(0, Math.min(1, (i - black) / (white - black)))
+    return 255 * ((level ** gamma - 0.5) * slope + 0.5 + brightness / 100)
+  })
+}
+
+export function analyze(data: Uint8ClampedArray, adjustments = neutralTones) {
+  const curve = toneCurve(adjustments)
   // Each 5-bit RGB bin stores its true mean, so a solid input color is exact.
   const keys = new Uint16Array(data.length / 4)
   const bins = new Map<number, number[]>()
   for (let i = 0; i < keys.length; i++) {
-    const r = data[i * 4],
-      g = data[i * 4 + 1],
-      b = data[i * 4 + 2]
+    const r = curve[data[i * 4]],
+      g = curve[data[i * 4 + 1]],
+      b = curve[data[i * 4 + 2]]
     const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
     keys[i] = key
     const bin = bins.get(key)

@@ -1,17 +1,65 @@
-import { memo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { ChevronLeft, ChevronRight, Maximize, Minus, Plus } from 'lucide-react'
-import type { Pattern } from './pattern'
+import { toneCurve } from './engine/palette'
+import type { Adjustments, Pattern, Source } from './pattern'
 
-export type Mode = 'Color' | 'Split' | 'Outline'
+export type Mode = 'Original' | 'Color' | 'Split' | 'Outline'
+
+interface ImageProps {
+  source: Source
+  adjustments: Adjustments
+}
+
+function Original({ source, adjustments }: ImageProps) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const frame = useRef<ImageData | null>(null)
+  const { width, height, data } = source
+
+  // Draw directly from the unmodified source while the worker regenerates
+  // the worksheet. Reuse the output buffer throughout a slider drag.
+  useLayoutEffect(() => {
+    const ctx = canvas.current!.getContext('2d')!
+    if (frame.current?.width !== width || frame.current.height !== height) {
+      frame.current = ctx.createImageData(width, height)
+    }
+    const pixels = frame.current.data
+    const curve = toneCurve(adjustments)
+    for (let i = 0; i < data.length; i += 4) {
+      pixels[i] = curve[data[i]]
+      pixels[i + 1] = curve[data[i + 1]]
+      pixels[i + 2] = curve[data[i + 2]]
+      pixels[i + 3] = data[i + 3]
+    }
+    ctx.putImageData(frame.current, 0, 0)
+  }, [width, height, data, adjustments])
+
+  return (
+    <canvas
+      ref={canvas}
+      width={width}
+      height={height}
+      role="img"
+      aria-label="Original image with adjustments"
+    />
+  )
+}
+
+interface ArtProps {
+  pattern: Pattern
+  numbers: boolean
+  lines: boolean
+}
 
 const Drawing = memo(function Drawing({
   pattern,
   color,
   numbers = false,
+  lines = false,
 }: {
   pattern: Pattern
   color: boolean
   numbers?: boolean
+  lines?: boolean
 }) {
   const { width, height, mmPerPixel, colors, outline, fills, labels } = pattern
   return (
@@ -25,6 +73,15 @@ const Drawing = memo(function Drawing({
       {color ? (
         <g strokeWidth={1.2} strokeLinejoin="round">
           {fills.map((path, i) => path && <path d={path} key={i} fill={colors[i]} stroke={colors[i]} />)}
+          {lines && (
+            <path
+              d={outline}
+              fill="none"
+              stroke="#fff"
+              strokeOpacity={0.3}
+              strokeWidth={0.2 / mmPerPixel}
+            />
+          )}
         </g>
       ) : (
         <>
@@ -69,14 +126,21 @@ const levels = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 5]
 const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
 const origin = { x: 0, y: 0 }
 
-export function Studio({ pattern, mode, numbers }: { pattern: Pattern; mode: Mode; numbers: boolean }) {
+export function Studio({
+  pattern,
+  mode,
+  numbers,
+  lines,
+  source,
+  adjustments,
+}: ArtProps & ImageProps & { mode: Mode }) {
   const [split, setSplit] = useState(60)
   const [zoom, setZoom] = useState(2)
   const [offset, setOffset] = useState(origin)
   const frame = useRef<HTMLDivElement>(null)
   const drag = useRef(origin)
   const scale = levels[zoom]
-  const { width, height } = pattern
+  const { width, height } = mode === 'Original' ? source : pattern
 
   function moveSplit(value: number) {
     setSplit(Math.min(99, Math.max(1, value)))
@@ -121,8 +185,11 @@ export function Studio({ pattern, mode, numbers }: { pattern: Pattern; mode: Mod
       >
         <div className="paper" style={style}>
           <div className={'art ' + mode.toLowerCase()} ref={frame}>
-            {mode !== 'Color' && <Drawing pattern={pattern} color={false} numbers={numbers} />}
-            {mode !== 'Outline' && <Drawing pattern={pattern} color />}
+            {mode === 'Original' && <Original source={source} adjustments={adjustments} />}
+            {(mode === 'Outline' || mode === 'Split') && (
+              <Drawing pattern={pattern} color={false} numbers={numbers} />
+            )}
+            {(mode === 'Color' || mode === 'Split') && <Drawing pattern={pattern} color lines={lines} />}
             {mode === 'Split' && (
               <div
                 className="handle"
@@ -174,14 +241,16 @@ export function Studio({ pattern, mode, numbers }: { pattern: Pattern; mode: Mod
           <Maximize />
         </button>
       </div>
-      <div className="stats">
-        {pattern.labels.length} {pattern.labels.length === 1 ? 'region' : 'regions'}
-      </div>
+      {mode !== 'Original' && (
+        <div className="stats">
+          {pattern.labels.length} {pattern.labels.length === 1 ? 'region' : 'regions'}
+        </div>
+      )}
     </>
   )
 }
 
-export function PrintPages({ pattern, numbers }: { pattern: Pattern; numbers: boolean }) {
+export function PrintPages({ pattern, numbers, lines }: ArtProps) {
   const { width, height, page, mmPerPixel, colors } = pattern
   const style = { width: page.width + 'mm', height: page.height - 0.5 + 'mm' }
   const ratio = Math.min((page.width - 22) / width, (page.height - 85) / height)
@@ -195,7 +264,7 @@ export function PrintPages({ pattern, numbers }: { pattern: Pattern; numbers: bo
       </div>
       <div className="page reference" style={style}>
         <div style={{ width: width * ratio + 'mm' }}>
-          <Drawing pattern={pattern} color />
+          <Drawing pattern={pattern} color lines={lines} />
         </div>
         <div
           className="key"

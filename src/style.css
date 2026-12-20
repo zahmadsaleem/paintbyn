@@ -206,7 +206,8 @@ main {
   position: relative;
   aspect-ratio: var(--ratio);
 }
-.art > svg {
+.art > svg,
+.art > canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -336,7 +337,7 @@ aside {
   background: white;
 }
 section {
-  padding: clamp(21px, 7vh - 36px, 34px) 0;
+  padding: clamp(16px, 5vh - 29px, 32px) 0;
 }
 section + section {
   border-top: 1px solid var(--line);
@@ -357,8 +358,48 @@ h2 {
   color: #606470;
   padding: 4px 0;
 }
-.link:hover {
+.adjust-toggle {
+  width: 100%;
+  padding: 4px 0;
+}
+.adjust-toggle svg:last-child {
+  margin-left: auto;
+  order: 1;
+}
+.adjust-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.link:hover,
+.adjust-toggle:hover,
+.adjust-toggle[aria-expanded='true'],
+.adjust-toggle.edited {
   color: var(--accent);
+}
+.adjust-toggle.edited::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+#adjustments {
+  margin-top: 18px;
+  font-size: 13px;
+}
+#adjustments h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 620;
+}
+#adjustments > * + * {
+  margin-top: 10px;
+}
+.tone output {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.tone .slider {
+  margin: 3px 0 0;
 }
 .select {
   position: relative;
@@ -424,7 +465,7 @@ input[type='color'] {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   justify-items: center;
-  gap: clamp(10px, 1.6vh, 18px) 6%;
+  gap: clamp(10px, 5vh - 33px, 18px) 6%;
   margin-top: 20px;
 }
 .swatch {
@@ -432,7 +473,7 @@ input[type='color'] {
   border-radius: 50%;
   aspect-ratio: 1;
   width: 100%;
-  max-width: 56px;
+  max-width: clamp(42px, 7.5vh - 21px, 56px);
   font-size: 14px;
   font-weight: 560;
   box-shadow: inset 0 0 0 1px #1719230d;
@@ -484,10 +525,13 @@ input[type='color'] {
   font-size: 12px;
   color: var(--muted);
 }
-.show-numbers {
+.display-option {
   width: 100%;
-  margin-top: 24px;
-  padding: 2px 0;
+  margin-top: 10px;
+  padding: 6px 0;
+}
+.display-option + .display-option {
+  margin-top: 0;
 }
 .toggle {
   display: block;
@@ -648,7 +692,7 @@ textarea {
   max-width: 90vw;
 }
 
-@media screen and (max-height: 854px) and (min-width: 801px) {
+@media screen and (max-height: 870px) and (min-width: 801px) {
   .app {
     grid-template-rows: 68px minmax(0, 1fr);
   }
@@ -656,22 +700,25 @@ textarea {
     padding-block: 36px 80px;
   }
   section {
-    padding-block: 20px;
+    padding-block: 15px;
   }
   .swatches {
     row-gap: 10px;
     margin-top: 16px;
   }
   .swatch {
-    max-width: 48px;
+    max-width: 44px;
   }
   .select {
     margin-top: 12px;
     height: 39px;
   }
-  .color-count,
-  .show-numbers {
+  .color-count {
     margin-top: 16px;
+  }
+  .display-option {
+    margin-top: 6px;
+    padding-block: 5px;
   }
   .slider {
     margin-top: 10px;
@@ -683,16 +730,19 @@ textarea {
     bottom: 28px;
   }
 }
-@media screen and (max-height: 754px) and (min-width: 801px) {
+@media screen and (max-height: 805px) and (min-width: 801px) {
   section {
-    padding-block: 16px;
+    padding-block: 12px;
   }
   .swatches {
+    grid-template-columns: repeat(6, 1fr);
+    column-gap: 4%;
     row-gap: 8px;
     margin-top: 14px;
   }
-  .swatch {
-    max-width: 45px;
+  .swatches .swatch {
+    max-width: 38px;
+    font-size: 12px;
   }
 }
 @media screen and (max-width: 1030px) {
@@ -700,7 +750,7 @@ textarea {
     padding-inline: 20px;
   }
   .views button {
-    width: 89px;
+    width: 86px;
   }
   .long {
     display: none;
@@ -726,6 +776,9 @@ textarea {
   }
 }
 @media screen and (max-width: 800px) {
+  :root {
+    --preview-height: clamp(338px, 96vw, 50dvh);
+  }
   .app {
     display: block;
     height: auto;
@@ -744,10 +797,12 @@ textarea {
   }
   .views {
     top: 75px;
+    width: min(390px, 100vw - 24px);
     background: #e9ebf1;
     padding: 3px;
   }
   .views button {
+    flex: 1;
     height: 32px;
     font-size: 13px;
     gap: 6px;
@@ -763,7 +818,7 @@ textarea {
     height: 16px;
   }
   main {
-    height: clamp(338px, 96vw, 50dvh);
+    height: var(--preview-height);
   }
   .stage {
     padding: 69px 5vw 66px;
@@ -815,14 +870,17 @@ textarea {
   .slider {
     margin-top: 10px;
   }
-  .show-numbers {
-    margin-top: 16px;
+  .display-option {
+    padding-block: 10px;
   }
   .select {
     margin-top: 12px;
   }
 }
 @media screen and (max-width: 800px) and (min-height: 710px) {
+  :root {
+    scroll-padding-top: calc(74px + var(--preview-height));
+  }
   header,
   main {
     position: sticky;
@@ -857,6 +915,11 @@ textarea {
   }
   .editor-footer span:not(:empty) {
     width: 100%;
+  }
+}
+@media screen and (max-width: 374px) {
+  .views svg {
+    display: none;
   }
 }
 @media screen and (max-width: 360px) {

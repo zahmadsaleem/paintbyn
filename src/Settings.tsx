@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ChevronDown, File, Image, Minus, Palette, Pencil, Plus, X } from 'lucide-react'
-import { pageSize, papers, type Options, type Paper } from './pattern'
+import {
+  ChevronDown,
+  File,
+  Image,
+  Minus,
+  Palette,
+  Pencil,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react'
+import { neutralTones, pageSize, papers, type Adjustments, type Options, type Paper } from './pattern'
 import { paintLab } from './engine/palette'
 
 const presets: Record<string, string[]> = {
@@ -189,14 +200,109 @@ function swatchStyle(color: string) {
 
 interface Props {
   options: Options
+  adjusting: boolean
+  toggleAdjustments: () => void
   change: (value: Partial<Options>) => void
   colors: string[]
   landscape: boolean
   numbers: boolean
-  toggle: () => void
+  toggleNumbers: () => void
+  lines: boolean
+  toggleLines: () => void
 }
 
-export function Settings({ options, change, colors, landscape, numbers, toggle }: Props) {
+function ImageSettings({
+  options: { adjustments },
+  change,
+  adjusting,
+  toggleAdjustments,
+}: Pick<Props, 'options' | 'change' | 'adjusting' | 'toggleAdjustments'>) {
+  const edited = (Object.keys(neutralTones) as (keyof Adjustments)[]).some(
+    (key) => adjustments[key] !== neutralTones[key],
+  )
+
+  function control(key: keyof Adjustments, name: string) {
+    const value = adjustments[key]
+    const endpoint = key === 'black' || key === 'white'
+    const min = endpoint ? 0 : -100
+    const max = endpoint ? 255 : 100
+    function update(next: number) {
+      // Keep both level sliders on the same 0–255 scale as the endpoints move.
+      if (key === 'black') next = Math.min(next, adjustments.white - 1)
+      if (key === 'white') next = Math.max(next, adjustments.black + 1)
+      if (next !== value) change({ adjustments: { ...adjustments, [key]: next } })
+    }
+    return (
+      <div className="tone">
+        <div className="row">
+          <label htmlFor={key}>{name}</label>
+          <output htmlFor={key}>
+            {min < 0 && value > 0 ? '+' : ''}
+            {value}
+          </output>
+        </div>
+        <input
+          id={key}
+          className="slider"
+          type="range"
+          min={min}
+          max={max}
+          value={value}
+          style={{ '--progress': ((value - min) / (max - min)) * 100 + '%' } as CSSProperties}
+          onChange={(event) => update(event.target.valueAsNumber)}
+        />
+      </div>
+    )
+  }
+
+  return (
+    <section>
+      <h2>
+        <button
+          className={'adjust-toggle' + (edited ? ' edited' : '')}
+          aria-controls="adjustments"
+          aria-expanded={adjusting}
+          onClick={toggleAdjustments}
+        >
+          <SlidersHorizontal size={17} />
+          Adjust image
+          <ChevronDown size={17} />
+        </button>
+      </h2>
+      <div id="adjustments" hidden={!adjusting}>
+        {control('brightness', 'Brightness')}
+        {control('contrast', 'Contrast')}
+        <div className="row">
+          <h3>Levels</h3>
+          <button
+            className="link"
+            disabled={!edited}
+            onClick={() => change({ adjustments: neutralTones })}
+          >
+            <RotateCcw size={14} />
+            Reset image
+          </button>
+        </div>
+        {control('black', 'Black point')}
+        {control('midtones', 'Midtones')}
+        {control('white', 'White point')}
+      </div>
+    </section>
+  )
+}
+
+export function Settings({
+  options,
+  adjusting,
+  toggleAdjustments,
+  change,
+  colors,
+  landscape,
+  numbers,
+  toggleNumbers,
+  lines,
+  toggleLines,
+}: Props) {
   const [editing, setEditing] = useState<number | null>(null)
   const [custom, setCustom] = useState<string[]>()
   const [autoCount, setAutoCount] = useState<number>()
@@ -209,6 +315,12 @@ export function Settings({ options, change, colors, landscape, numbers, toggle }
   const dimensions = pageSize(paper, landscape)
   return (
     <aside>
+      <ImageSettings
+        options={options}
+        change={change}
+        adjusting={adjusting}
+        toggleAdjustments={toggleAdjustments}
+      />
       <section className="palette-section">
         <div className="row">
           <h2>Palette</h2>
@@ -327,8 +439,22 @@ export function Settings({ options, change, colors, landscape, numbers, toggle }
             ))}
           </select>
         </label>
-        <button role="switch" aria-checked={numbers} className="row show-numbers" onClick={toggle}>
+        <button
+          role="switch"
+          aria-checked={numbers}
+          className="row display-option"
+          onClick={toggleNumbers}
+        >
           Show numbers <span className="toggle" />
+        </button>
+        <button
+          role="switch"
+          aria-checked={lines}
+          className="row display-option"
+          onClick={toggleLines}
+          title="Show region boundaries on the color reference"
+        >
+          Show lines <span className="toggle" />
         </button>
       </section>
 

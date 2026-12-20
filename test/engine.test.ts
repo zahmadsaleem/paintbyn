@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { analyze } from '../src/engine/palette.ts'
 import { makeRegions } from '../src/engine/regions.ts'
 import { trace } from '../src/engine/trace.ts'
-import { pageSize } from '../src/pattern.ts'
+import { neutralTones, pageSize } from '../src/pattern.ts'
 
 const paints = ['#FDFDFD', '#111111', '#FF0000']
 
@@ -22,6 +22,28 @@ describe('paint selection', () => {
     expect(image.extract(2)).toHaveLength(2)
     expect(image.extract(16)).toEqual(image.extract(3))
     expect(image.extract(16).sort()).toEqual(['#0C0D0B', '#FE0A00', '#FFFFFF'])
+  })
+})
+
+describe('image adjustments', () => {
+  it('adjusts the source before extracting paints and restores the original exactly', () => {
+    const data = Uint8ClampedArray.of(64, 128, 192, 255)
+    const sample = (changes: Partial<typeof neutralTones>) =>
+      analyze(data, { ...neutralTones, ...changes }).extract(1)[0]
+    expect(sample({ black: 64, white: 192 })).toBe('#0080FF')
+    expect(sample({ midtones: -100 })).toBe('#104091')
+    expect(sample({ brightness: 20 })).toBe('#73B3F3')
+    expect(sample({ contrast: -100 })).toBe('#808080')
+    expect(sample({})).toBe('#4080C0')
+    expect(data).toEqual(Uint8ClampedArray.of(64, 128, 192, 255))
+  })
+
+  it('remaps to a fixed palette without changing the paints', () => {
+    const data = Uint8ClampedArray.of(50, 50, 50, 255)
+    const colors = ['#FFFFFF', '#000000']
+    expect(analyze(data).map(colors)[0]).toBe(1)
+    expect(analyze(data, { ...neutralTones, brightness: 60 }).map(colors)[0]).toBe(0)
+    expect(colors).toEqual(['#FFFFFF', '#000000'])
   })
 })
 

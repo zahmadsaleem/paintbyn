@@ -1,15 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { Columns2, Palette, ImageUp, LoaderCircle, Printer, ScanLine, Upload, X } from 'lucide-react'
+import {
+  Columns2,
+  Image,
+  Palette,
+  ImageUp,
+  LoaderCircle,
+  Printer,
+  ScanLine,
+  Upload,
+  X,
+} from 'lucide-react'
 import { PrintPages, Studio, type Mode } from './Art'
 import { Settings } from './Settings'
-import { readImage, type Options, type Pattern, type Reply, type Request, type Source } from './pattern'
+import {
+  neutralTones,
+  readImage,
+  type Options,
+  type Pattern,
+  type Reply,
+  type Request,
+  type Source,
+} from './pattern'
 
-const views = { Color: Palette, Split: Columns2, Outline: ScanLine }
-const defaults: Options = { palette: 16, brush: 4, paper: 'A4' }
+const views = { Original: Image, Color: Palette, Split: Columns2, Outline: ScanLine }
+const defaults: Options = {
+  adjustments: neutralTones,
+  palette: 16,
+  brush: 4,
+  paper: 'A4',
+}
 
 export default function App() {
   const [mode, setMode] = useState<Mode>('Split')
+  const [previousMode, setPreviousMode] = useState<Mode>()
   const [numbers, setNumbers] = useState(true)
+  const [lines, setLines] = useState(false)
   const [options, setOptions] = useState(defaults)
   const [source, setSource] = useState<Source>()
   const [pattern, setPattern] = useState<Pattern>()
@@ -24,6 +49,16 @@ export default function App() {
   const revision = useRef(0)
   const upload = useRef(0)
 
+  function toggleAdjustments() {
+    if (previousMode === undefined) {
+      setPreviousMode(mode)
+      setMode('Original')
+    } else {
+      if (mode === 'Original') setMode(previousMode)
+      setPreviousMode(undefined)
+    }
+  }
+
   async function load(file?: File) {
     const current = ++upload.current
     setLoading(true)
@@ -33,8 +68,10 @@ export default function App() {
       const image = await readImage(url, file?.name ?? 'Alpine lake')
       if (current !== upload.current) return
       setSource(image)
+      setOptions((options) => ({ ...options, adjustments: neutralTones }))
       setWorking(true)
       setMode('Split')
+      setPreviousMode(undefined)
     } catch (err) {
       if (current === upload.current) {
         setError(
@@ -151,7 +188,17 @@ export default function App() {
         </div>
       </header>
       <main aria-busy={working || loading} aria-label="Pattern preview">
-        {pattern && <Studio key={source?.name} pattern={pattern} mode={mode} numbers={numbers} />}
+        {pattern && source && (
+          <Studio
+            key={source.name}
+            pattern={pattern}
+            source={source}
+            adjustments={options.adjustments}
+            mode={mode}
+            numbers={numbers}
+            lines={lines}
+          />
+        )}
         {(working || loading) && !failed && !error && (
           <div
             className={'busy' + (pattern ? ' updating' : '')}
@@ -164,6 +211,8 @@ export default function App() {
       </main>
       <Settings
         options={options}
+        adjusting={previousMode !== undefined}
+        toggleAdjustments={toggleAdjustments}
         landscape={!source || source.width > source.height}
         change={(changes) => {
           setWorking(true)
@@ -171,9 +220,11 @@ export default function App() {
         }}
         colors={typeof options.palette === 'number' ? (pattern?.colors ?? []) : options.palette}
         numbers={numbers}
-        toggle={() => setNumbers(!numbers)}
+        toggleNumbers={() => setNumbers(!numbers)}
+        lines={lines}
+        toggleLines={() => setLines(!lines)}
       />
-      {pattern && <PrintPages pattern={pattern} numbers={numbers} />}
+      {pattern && <PrintPages pattern={pattern} numbers={numbers} lines={lines} />}
       {dropping && (
         <div className="drop">
           <ImageUp size={48} />

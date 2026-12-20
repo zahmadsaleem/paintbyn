@@ -8,6 +8,10 @@ export const papers = {
 } as const
 
 export type Paper = keyof typeof papers
+
+export const neutralTones = { black: 0, white: 255, midtones: 0, brightness: 0, contrast: 0 }
+export type Adjustments = typeof neutralTones
+
 export type Size = { width: number; height: number }
 export type Source = Size & { data: Uint8ClampedArray; name: string }
 export type Pattern = Size & {
@@ -20,6 +24,7 @@ export type Pattern = Size & {
 }
 
 export interface Options {
+  adjustments: Adjustments
   paper: Paper
   brush: number
   palette: number | string[]

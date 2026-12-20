@@ -1,29 +1,31 @@
 import { analyze } from './palette.ts'
 import { makeRegions } from './regions.ts'
 import { trace } from './trace.ts'
-import { pageSize, type Reply, type Request } from '../pattern.ts'
+import { pageSize, type Reply, type Request, type Source } from '../pattern.ts'
 
-let width = 0,
-  height = 0
+let source: Source
 let image: ReturnType<typeof analyze>
-let previous = ''
+let toneKey = ''
+let paletteKey = ''
 let colors: string[]
 let mapped: Uint8Array
 
 self.onmessage = ({ data }: MessageEvent<Request>) => {
-  const { id, source, paper, brush, palette } = data
+  const { id, paper, brush, palette, adjustments } = data
   try {
-    if (source) {
-      width = source.width
-      height = source.height
-      image = analyze(source.data)
-      previous = ''
+    if (data.source) source = data.source
+    const { width, height } = source
+    const nextTones = JSON.stringify(adjustments)
+    if (data.source || toneKey !== nextTones) {
+      image = analyze(source.data, adjustments)
+      toneKey = nextTones
+      paletteKey = ''
     }
-    const key = JSON.stringify(palette)
-    if (previous !== key) {
+    const nextPalette = JSON.stringify(palette)
+    if (paletteKey !== nextPalette) {
       colors = typeof palette === 'number' ? image.extract(palette) : palette
       mapped = image.map(colors)
-      previous = key
+      paletteKey = nextPalette
     }
     const page = pageSize(paper, width > height)
     // Leave a 10 mm print margin on each side, never crop the original.
