@@ -2,6 +2,8 @@
 
 A browser-based paint-by-number editor. Uploaded images stay in the browser. No backend or API keys are needed.
 
+![Paintbyn in Split view showing a painted alpine lake on the left, its numbered outline on the right, and the 16-color palette](docs/paintbyn.png)
+
 ## Run locally
 
 Use Node.js 24 and pnpm. The project uses React, TypeScript and Vite+.
